@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>Codex Peek</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #20201f;
+        --card: #292927;
+        --line: #ffffff14;
+        --soft: #ffffff0c;
+        --ink: #efeee9;
+        --text: #d6d5d0;
+        --dim: #a4a39d;
+        --faint: #96958f;
+        --brand: #ec9773;
+        --bar: #aaa9a2;
+        --track: #444440;
+        --amber: #eeb156;
+        --red: #fa8878;
+        --green: #89b796;
+        --active: #302b28;
+        --border: #bc816255;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          color-scheme: light;
+          --bg: #f8f8f6;
+          --card: #fff;
+          --line: #1c1b1619;
+          --soft: #28231c0c;
+          --ink: #23221e;
+          --text: #42423e;
+          --dim: #696960;
+          --faint: #71716a;
+          --brand: #bd5a34;
+          --bar: #8c8c84;
+          --track: #e6e5e0;
+          --amber: #ae6306;
+          --red: #c04637;
+          --green: #377553;
+          --active: #fffaf6;
+          --border: #b7613a60;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          13px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Helvetica Neue',
+          'PingFang SC',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        background: var(--bg);
+        color: var(--ink);
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      input,
+      button {
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        border-radius: 6px;
+        gap: 6px;
+      }
+      button:hover {
+        background: var(--soft);
+        color: var(--ink);
+      }
+      button:focus-visible {
+        outline: 1.5px solid var(--brand);
+        outline-offset: 1px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      svg {
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.65;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 18px;
+        font-weight: 599;
+        letter-spacing: -0.38px;
+      }
+      header {
+        padding: 9px 17px 13px;
+        flex: none;
+      }
+      .line,
+      .meta,
+      .session,
+      .usage,
+      .agent,
+      .section,
+      .notice {
+        display: flex;
+        align-items: center;
+      }
+      .line {
+        gap: 7px;
+        min-height: 29px;
+      }
+      .ic {
+        padding: 6px;
+        justify-content: center;
+        color: var(--dim);
+        width: 28px;
+        height: 28px;
+        flex: none;
+      }
+      .ic[aria-pressed='true'] {
+        background: var(--soft);
+        color: var(--ink);
+      }
+      .push {
+        flex: 1;
+      }
+      #summary {
+        color: var(--dim);
+        font-size: 12.5px;
+        line-height: 18px;
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      #summary b {
+        font-weight: 520;
+        color: var(--text);
+      }
+      #summary .quiet {
+        font-weight: 400;
+        color: var(--dim);
+      }
+      #summary .point {
+        width: 3px;
+        height: 3px;
+        border-radius: 100%;
+        background: var(--faint);
+      }
+      #searchbar {
+        background: var(--card);
+        margin-top: 11px;
+        padding: 4px 6px 4px 10px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        color: var(--dim);
+      }
+      input {
+        min-width: 0;
+        flex: 1;
+        background: none;
+        outline: none;
+        border: none;
+        color: var(--text);
+      }
+      #searchbar .ic {
+        width: 22px;
+        height: 22px;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--track) transparent;
+        overflow-anchor: none;
+        padding: 0 10px 10px;
+      }
+      .group {
+        border-radius: 12px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 10px 12px 12px;
+        margin: 0 auto 8px;
+        max-width: 640px;
+      }
+      .group.selected {
+        background: var(--active);
+        border-color: var(--border);
+      }
+      .meta {
+        font-size: 12px;
+        color: var(--dim);
+        gap: 6px;
+        height: 17px;
+      }
+      .ell {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      .meta .new {
+        color: var(--brand);
+        font-size: 11px;
+      }
+      time,
+      .usage,
+      .countnum {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'tnum';
+      }
+      time {
+        font-size: 12px;
+        color: var(--dim);
+        white-space: nowrap;
+        flex: none;
+      }
+      .session {
+        gap: 7px;
+        line-height: 19px;
+        margin-top: 5px;
+        font-size: 13.7px;
+        font-weight: 565;
+        letter-spacing: -0.08px;
+        align-items: flex-start;
+      }
+      .session .title {
+        -webkit-line-clamp: 2;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .session .status {
+        margin-top: 2px;
+      }
+      .usage {
+        gap: 9px;
+        font-size: 11.7px;
+        color: var(--dim);
+        margin-top: 8px;
+        height: 15px;
+        white-space: nowrap;
+        --fill: var(--bar);
+      }
+      .usage .bar {
+        border-radius: 5px;
+        background: var(--track);
+        height: 4px;
+        overflow: hidden;
+        flex: 1;
+        min-width: 30px;
+        margin-right: 3px;
+      }
+      .bar i {
+        background: var(--fill);
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+      }
+      .usage strong {
+        width: 30px;
+        text-align: right;
+        color: var(--text);
+        font-weight: 520;
+      }
+      .usage.warn {
+        --fill: var(--amber);
+      }
+      .usage.high {
+        --fill: var(--red);
+      }
+      .usage.warn strong,
+      .usage.high strong {
+        color: var(--fill);
+      }
+      .usage.missing {
+        font-size: 11.5px;
+        color: var(--faint);
+      }
+      .status {
+        width: 15px;
+        height: 15px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        color: var(--dim);
+      }
+      .status.working,
+      .status.starting {
+        color: var(--brand);
+      }
+      .status.working svg,
+      .status.starting svg {
+        stroke-width: 2.6;
+        animation: spin 2.5s steps(12) infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .status.done {
+        color: var(--green);
+      }
+      .status.failed {
+        color: var(--red);
+      }
+      .status.waiting,
+      .standing {
+        color: var(--amber);
+      }
+      .children {
+        margin: 9px 0 -3px;
+        position: relative;
+        padding: 3px 0 0 8px;
+        border-top: 1px solid var(--line);
+      }
+      .agent {
+        height: 28px;
+        position: relative;
+        gap: 8px;
+        font-size: 12.7px;
+        line-height: 18px;
+        color: var(--text);
+        padding-left: 17px;
+      }
+      .agent:before {
+        content: '';
+        width: 10px;
+        height: 14px;
+        border: 1px solid var(--track);
+        border-right: 0;
+        border-top: 0;
+        position: absolute;
+        left: 0;
+        top: 0;
+        border-bottom-left-radius: 5px;
+      }
+      .agent + .agent:after {
+        content: '';
+        height: 18px;
+        position: absolute;
+        left: 0;
+        top: -15px;
+        border-left: 1px solid var(--track);
+      }
+      .agent .name {
+        flex: 1;
+      }
+      .agent .status {
+        width: 13px;
+        height: 13px;
+      }
+      .agent .status svg {
+        width: 13px;
+        height: 13px;
+      }
+      .agent time {
+        font-size: 12px;
+        color: var(--text);
+        min-width: 50px;
+        text-align: right;
+      }
+      .agent .flag {
+        font-size: 11.5px;
+        color: var(--dim);
+      }
+      .agent.ended .name,
+      .agent.ended time {
+        color: var(--dim);
+      }
+      .agent.ended .flag {
+        color: var(--green);
+      }
+      .agent.failed .flag {
+        color: var(--red);
+      }
+      .agent.stopped .flag,
+      .agent.unknown .flag {
+        color: var(--dim);
+      }
+      .agent.waiting .flag {
+        color: var(--amber);
+      }
+      .doneToggle {
+        font-size: 11.8px;
+        color: var(--dim);
+        padding: 2px 5px;
+        margin: 7px 0 -4px -3px;
+        line-height: 17px;
+      }
+      .doneToggle:hover {
+        color: var(--text);
+      }
+      .doneToggle[aria-expanded='true'] svg {
+        transform: rotate(90deg);
+      }
+      .doneToggle + .children {
+        margin-top: 6px;
+        border-top: 0;
+      }
+      .section {
+        padding: 10px 6px 8px;
+        color: var(--dim);
+        font-weight: 550;
+        font-size: 12.5px;
+        gap: 6px;
+      }
+      .section:first-child {
+        padding-top: 0;
+      }
+      .empty {
+        font-size: 13px;
+        text-align: center;
+        padding: 42px 10px 20px;
+        color: var(--dim);
+      }
+      .empty strong {
+        font-size: 14px;
+        font-weight: 550;
+        color: var(--ink);
+        display: block;
+        margin-bottom: 5px;
+      }
+      .empty button {
+        margin: 10px auto;
+        padding: 4px 9px;
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 6px 10px 8px;
+        flex: none;
+      }
+      footer button {
+        padding: 6px 7px;
+        width: 100%;
+        gap: 9px;
+        color: var(--dim);
+        font-size: 12.5px;
+        font-weight: 470;
+      }
+      #history .later {
+        font-size: 12px;
+        font-weight: 420;
+        color: var(--dim);
+      }
+      .history .meta {
+        color: var(--dim);
+      }
+      .endedText {
+        font-size: 11.5px;
+        font-weight: 440;
+        color: var(--green);
+      }
+      .endedText.failed {
+        color: var(--red);
+      }
+      #note {
+        font-size: 12px;
+        color: var(--amber);
+        padding: 0 17px 10px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .status.working svg {
+          animation: none;
+        }
+      }
+      @media (max-width: 330px) {
+        header {
+          padding-inline: 13px;
+        }
+        .group {
+          padding-inline: 10px;
+        }
+        main {
+          padding-inline: 7px;
+        }
+        .session {
+          font-size: 13px;
+        }
+        .agent {
+          gap: 6px;
+        }
+        .usage {
+          gap: 7px;
+        }
+      }
+      .agent {
+        cursor: help;
+        border-radius: 5px;
+      }
+      .agent:hover,
+      .agent:focus-visible {
+        background: var(--soft);
+        outline: none;
+      }
+      #hint {
+        pointer-events: none;
+        z-index: 10;
+        position: fixed;
+        left: 18px;
+        width: calc(100% - 36px);
+        max-width: 430px;
+        max-height: 45vh;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        box-shadow:
+          0 5px 24px #0004,
+          0 1px 5px #0002;
+        border-radius: 11px;
+        padding: 10px 13px;
+        overflow-wrap: anywhere;
+      }
+      #hint strong {
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      #hint span {
+        color: var(--dim);
+        font-size: 11.5px;
+        margin-left: 9px;
+      }
+      #hint p {
+        margin-top: 4px;
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="line">
+        <h1 id="heading">Working</h1>
+        <span class="push"></span>
+        <button class="ic" id="search" aria-label="Search" aria-pressed="false"></button>
+      </div>
+      <div id="summary">Reading activity…</div>
+      <div class="line" id="searchbar" hidden>
+        <input
+          id="query"
+          placeholder="Find a session or subagent"
+          spellcheck="false"
+          aria-label="Search sessions and subagents"
+        /><button class="ic" id="clear" aria-label="Clear search"></button>
+      </div>
+    </header>
+    <div id="note" role="status" hidden></div>
+    <main id="list"></main>
+    <div id="hint" role="tooltip" hidden></div>
+    <footer><button id="history"></button></footer>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const paths = {
+        folder: 'M3 18V6a2 2 0 0 1 2-2h4l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z',
+        search: 'M17.3 10.4a6.9 6.9 0 1 1-13.8 0 6.9 6.9 0 1 1 13.8 0ZM16 16l5 5',
+        right: 'm9 6 6 6-6 6',
+        back: 'M20 12H4m7-7-7 7 7 7',
+        close: 'm6 6 12 12M18 6 6 18',
+        clock: 'M3 5v6h6M3 11a9 9 0 1 1 2.5 7.2M12 7v5l3 2',
+        done: 'm4.5 12 5 5 10-11',
+        failed: 'm6 6 12 12M18 6 6 18',
+        stopped: 'M6 6h12v12H6z',
+        waiting: 'M8 5v14M16 5v14',
+        unknown: 'M7 8a5 5 0 1 1 7 4q-2 1-2 3M12 19h.1',
+      }
+      function svg(name, size = 15) {
+        const shape =
+          name === 'spinner'
+            ? Array.from(
+                { length: 12 },
+                (_, i) =>
+                  '<path d="M12 2v4.5" opacity="' +
+                  (0.24 + 0.069 * i) +
+                  '" transform="rotate(' +
+                  30 * i +
+                  ' 12 12)"/>',
+              ).join('')
+            : '<path d="' + paths[name] + '"/>'
+        return (
+          '<svg aria-hidden="true" width="' +
+          size +
+          '" height="' +
+          size +
+          '" viewBox="0 0 24 24">' +
+          shape +
+          '</svg>'
+        )
+      }
+      const labels = {
+        working: 'Running',
+        starting: 'Starting',
+        waiting: 'Waiting',
+        done: 'Done',
+        failed: 'Failed',
+        stopped: 'Stopped',
+        unknown: 'Unknown',
+      }
+      const esc = (v) =>
+        String(v ?? '').replace(
+          /[&<>"']/g,
+          (s) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s],
+        )
+      const running = (a) => a.s === 'working' || a.s === 'starting'
+      const active = (a) => running(a) || a.s === 'waiting'
+      const ended = (a) => ['done', 'stopped', 'failed'].includes(a.s)
+      const sum = (n, s) => n + ' ' + s + (n === 1 ? '' : 's')
+      const counter = (n, s) =>
+        '<span><b class="' + (n ? '' : 'quiet') + '">' + n + '</b> ' + s + (n === 1 ? '' : 's') + '</span>'
+      const textMatch = (s, q) => s.toLocaleLowerCase().includes(q)
+      const icon = (a) =>
+        '<span class="status ' +
+        a.s +
+        '" role="img" aria-label="' +
+        labels[a.s] +
+        '">' +
+        svg(running(a) ? 'spinner' : a.s) +
+        '</span>'
+      let groups = [],
+        selected,
+        historyMode = false,
+        last = 0,
+        now = 0,
+        layout = '',
+        failed = false
+      const expanded = new Set()
+      const fresh = (a) => ended(a) && a.depth && a.end && now - a.end < 30
+      function format(n) {
+        if (n == null) return '—'
+        const h = Math.floor(n / 3600),
+          m = Math.floor(n / 60) % 60,
+          s = n % 60
+        return h
+          ? h + 'h ' + String(m).padStart(2, '0') + 'm'
+          : m
+            ? m + 'm ' + String(s).padStart(2, '0') + 's'
+            : s + 's'
+      }
+      function duration(a) {
+        return format(active(a) ? (a.previous || 0) + Math.max(0, now - (a.start || a.created)) : a.seconds)
+      }
+      const timer = (a) => '<time data-id="' + esc(a.id) + '">' + duration(a) + '</time>'
+      function usage(a) {
+        if (!a.limit || a.used == null) return '<div class="usage missing">Context unavailable</div>'
+        const p = Math.round((a.used * 100) / a.limit),
+          k = (n) => (n < 1000 ? n : Math.round(n / 1000) + 'k')
+        return (
+          '<div class="usage ' +
+          (p >= 90 ? 'high' : p >= 80 ? 'warn' : '') +
+          '" aria-label="Context window ' +
+          p +
+          '% used"><div class="bar"><i style="width:' +
+          Math.min(100, p) +
+          '%"></i></div><span>' +
+          k(a.used) +
+          ' / ' +
+          k(a.limit) +
+          '</span><strong>' +
+          p +
+          '%</strong></div>'
+        )
+      }
+      function child(a) {
+        return (
+          '<div tabindex="0" data-agent="' +
+          esc(a.id) +
+          '" style="margin-left:' +
+          Math.min(4, a.depth - 1) * 10 +
+          'px" class="agent ' +
+          a.s +
+          (ended(a) ? ' ended' : '') +
+          '">' +
+          icon(a) +
+          '<span class="ell name">' +
+          esc(a.title) +
+          '</span><span class="flag">' +
+          labels[a.s] +
+          '</span>' +
+          timer(a) +
+          '</div>'
+        )
+      }
+      function branch(rows) {
+        return rows.length ? '<div class="children">' + rows.map(child).join('') + '</div>' : ''
+      }
+      function card(g, query) {
+        const [root, ...kids] = g.rows
+        const showAll = textMatch(g.project + ' ' + root.title, query)
+        const matching = kids.filter((a) => showAll || textMatch(a.title, query))
+        if (!showAll && !matching.length) return ''
+        const live = matching.filter(active)
+        const recent = matching.filter(fresh)
+        const older = matching.filter((a) => !active(a) && !fresh(a))
+        const open = expanded.has(g.id) || Boolean(query)
+        const title = esc(root.title)
+        const badge = running(root)
+          ? ''
+          : '<span class="endedText ' + root.s + '">' + labels[root.s] + '</span>'
+        const more = older.length
+          ? '<button class="doneToggle" data-toggle="' +
+            esc(g.id) +
+            '" aria-expanded="' +
+            open +
+            '">' +
+            svg('right', 13) +
+            sum(older.length, 'subagent') +
+            (older.every(ended) ? ' finished' : ' earlier') +
+            '</button>'
+          : ''
+        return (
+          '<article class="group ' +
+          (selected === g.id || kids.some((a) => a.id === selected) ? 'selected' : '') +
+          '" data-group="' +
+          esc(g.id) +
+          '">' +
+          '<div class="meta">' +
+          svg('folder', 14) +
+          '<span class="ell">' +
+          esc(g.project) +
+          '</span>' +
+          (now - root.created < 30 ? '<span class="new">New</span>' : '') +
+          '<span class="push"></span>' +
+          badge +
+          timer(root) +
+          '</div>' +
+          '<div class="session">' +
+          icon(root) +
+          '<div class="title" title="' +
+          title +
+          '">' +
+          title +
+          '</div></div>' +
+          usage(root) +
+          branch([...live, ...recent]) +
+          (query ? '' : more) +
+          (open ? branch(older) : '') +
+          '</article>'
+        )
+      }
+      function hasWork(g) {
+        return g.rows.some(running)
+      }
+      const updated = (g) => Math.max(...g.rows.map((a) => a.end || a.updated))
+      const dot = '<i class="point"></i>'
+      function draw() {
+        const list = $('list'),
+          scroll = list.scrollTop
+        const first =
+          scroll > 0
+            ? [...list.children].find(
+                (x) => x.dataset.group && x.getBoundingClientRect().bottom > list.getBoundingClientRect().top,
+              )
+            : null
+        const offset = first?.getBoundingClientRect().top
+        const q = $('query').value.trim().toLocaleLowerCase()
+        const ongoing = groups.filter(hasWork)
+        const waiting = groups.filter((g) => !hasWork(g) && g.rows.some((a) => a.s === 'waiting'))
+        const rest = groups.filter((g) => !g.rows.some(active)).sort((a, b) => updated(b) - updated(a))
+        const recent = rest.filter((g) => g.rows.some(fresh))
+        const n = groups.filter((g) => running(g.rows[0])).length
+        const m = ongoing.reduce((k, g) => k + g.rows.slice(1).filter(running).length, 0)
+        const today = rest.filter((g) => g.today && !g.rows.some(fresh))
+        const before = rest.filter((g) => !g.today)
+        $('heading').textContent = historyMode ? 'History' : 'Working'
+        $('summary').innerHTML = historyMode
+          ? counter(rest.length, 'session') + dot + 'Most recent first'
+          : counter(n, 'session') + dot + counter(m, 'subagent')
+        const section = (rows, label) => {
+          const html = rows.map((g) => card(g, q)).join('')
+          return html && label ? '<h2 class="section">' + label + '</h2>' + html : html
+        }
+        let output
+        if (historyMode) {
+          output = section([...recent, ...today], 'Today') + section(before, 'Earlier')
+        } else {
+          const withAgents = (g) => g.rows.slice(1).some(running)
+          const sorted = ongoing.slice().sort((a, b) => Number(withAgents(b)) - Number(withAgents(a)))
+          output = section(sorted, '') + section(waiting, 'Waiting') + section(recent, 'Just finished')
+        }
+        list.innerHTML =
+          output ||
+          '<div class="empty"><strong>' +
+            (q ? 'No matching tasks' : historyMode ? 'No history yet' : 'Nothing running') +
+            '</strong>' +
+            (q
+              ? '<button id="reset">Clear search</button>'
+              : historyMode
+                ? ''
+                : 'New sessions and subagents will appear here.') +
+            '</div>'
+        $('history').innerHTML = historyMode
+          ? svg('back', 16) +
+            'Back to working<span class="push"></span><span class="later">' +
+            sum(n, 'session') +
+            '</span>'
+          : svg('clock', 16) + 'History<span class="push"></span>' + svg('right', 14)
+        const next = first && [...list.children].find((x) => x.dataset.group === first.dataset.group)
+        if (hovered && ![...list.querySelectorAll('[data-agent]')].some((el) => el.dataset.agent === hovered))
+          hideHint()
+        if (next) list.scrollTop += next.getBoundingClientRect().top - offset
+        else list.scrollTop = scroll
+      }
+      function search(open) {
+        $('searchbar').hidden = !open
+        $('search').setAttribute('aria-pressed', String(open))
+        if (open) $('query').focus()
+        else {
+          $('query').value = ''
+          draw()
+        }
+      }
+      $('search').innerHTML = svg('search', 17)
+      $('clear').innerHTML = svg('close', 14)
+      $('search').onclick = () => search($('searchbar').hidden)
+      $('clear').onclick = () => search(false)
+      $('query').oninput = () => {
+        $('list').scrollTop = 0
+        draw()
+      }
+      $('history').onclick = () => {
+        historyMode = !historyMode
+        $('list').scrollTop = 0
+        search(false)
+      }
+      $('list').onclick = (e) => {
+        const b = e.target.closest('button')
+        if (!b) return
+        if (b.id === 'reset') {
+          search(false)
+          return
+        }
+        const id = b.dataset.toggle
+        if (expanded.has(id)) expanded.delete(id)
+        else expanded.add(id)
+        draw()
+      }
+      document.onkeydown = (e) => {
+        if (e.key === 'Escape') {
+          if (hovered) {
+            hideHint()
+            return
+          }
+          if (!$('searchbar').hidden) search(false)
+          else if (historyMode) $('history').click()
+        }
+      }
+      let hovered = null,
+        delay,
+        requestNote
+      const hint = $('hint')
+      function hideHint() {
+        clearTimeout(delay)
+        hovered = null
+        hint.hidden = true
+        hint.replaceChildren()
+      }
+      function showHint(id, note) {
+        if (id !== hovered || !id || !note?.text) return
+        const target = [...$('list').querySelectorAll('[data-agent]')].find((el) => el.dataset.agent === id)
+        if (!target) return
+        const pos = target.getBoundingClientRect()
+        $('hint').innerHTML =
+          '<strong>' +
+          esc(target.querySelector('.name').textContent) +
+          '</strong><span>' +
+          esc(note.label) +
+          '</span><p></p>'
+        hint.querySelector('p').textContent = note.text
+        hint.hidden = false
+        const h = hint.offsetHeight
+        hint.style.top =
+          (pos.bottom + h + 14 < innerHeight ? pos.bottom + 5 : Math.max(8, pos.top - h - 5)) + 'px'
+      }
+      function askHint(e) {
+        const id = e.target.closest('[data-agent]')?.dataset.agent
+        if (id === hovered) return
+        hideHint()
+        if (!id) return
+        hovered = id
+        delay = setTimeout(() => {
+          if (requestNote) requestNote(id)
+          else window.webkit?.messageHandlers?.describe?.postMessage(id)
+        }, 240)
+      }
+      $('list').addEventListener('pointerover', askHint)
+      $('list').addEventListener('pointerleave', hideHint)
+      $('list').addEventListener('focusin', askHint)
+      $('list').addEventListener('focusout', hideHint)
+      $('list').addEventListener('scroll', hideHint)
+      window.addEventListener('blur', hideHint)
+      window.addEventListener('resize', hideHint)
+
+      function receive(data) {
+        if ('note' in data) {
+          showHint(data.thread, data.note)
+          return
+        }
+
+        if (data.error) {
+          hideHint()
+          $('note').hidden = false
+          $('note').textContent = data.error
+          $('summary').textContent = ''
+          $('list').replaceChildren()
+          $('history').hidden = true
+          groups = []
+          layout = ''
+          failed = true
+          return
+        }
+        failed = false
+        last = Date.now()
+        now = data.now
+        selected = data.selected
+        groups = data.groups
+        $('note').hidden = true
+        $('history').hidden = false
+        const signature = JSON.stringify([
+          selected,
+          groups.map((g) => [
+            g.today,
+            g.project,
+            g.rows.map((a) => [a.id, a.s, a.title, a.used, a.limit, a.end, fresh(a), now - a.created < 30]),
+          ]),
+        ])
+        if (signature !== layout) {
+          layout = signature
+          draw()
+        } else {
+          const byId = new Map(groups.flatMap((g) => g.rows.map((a) => [a.id, a])))
+          for (const el of document.querySelectorAll('time[data-id]'))
+            el.textContent = duration(byId.get(el.dataset.id))
+        }
+      }
+      setInterval(() => {
+        if (!failed && last && Date.now() - last > 10000) {
+          $('note').hidden = false
+          $('note').textContent = 'Updates paused · Last known status'
+        }
+      }, 3000)
+      window.receiveActivity = receive
+      if (parent !== window) {
+        let seq = 1,
+          pending = 0,
+          started = 0
+        function post(packet) {
+          parent.postMessage({ jsonrpc: '2.0', ...packet }, '*')
+        }
+        let pendingNote
+        requestNote = (thread) => {
+          pendingNote = { thread, id: ++seq }
+          post({
+            id: pendingNote.id,
+            method: 'tools/call',
+            params: { name: 'activity_note', arguments: { thread } },
+          })
+        }
+        function refresh() {
+          if (document.hidden || (pending && Date.now() - started < 8000)) return
+          pending = ++seq
+          started = Date.now()
+          post({ id: pending, method: 'tools/call', params: { name: 'activity_snapshot', arguments: {} } })
+        }
+        window.addEventListener('message', (event) => {
+          const m = event.data
+          if (event.source !== parent || m?.jsonrpc !== '2.0') return
+          if (m.id === 1 && m.result) {
+            post({ method: 'ui/notifications/initialized', params: {} })
+            refresh()
+            setInterval(refresh, 2500)
+          } else if (pendingNote && m.id === pendingNote.id) {
+            showHint(pendingNote.thread, m.result?._meta?.note)
+            pendingNote = null
+          } else if (pending && m.id === pending) {
+            pending = 0
+            receive(m.result?._meta?.activity || { error: 'Local activity unavailable. Retrying…' })
+          } else if (m.method === 'ui/notifications/tool-result' && m.params?._meta?.activity) {
+            receive(m.params._meta.activity)
+          } else if (m.method === 'ui/resource-teardown') {
+            post({ id: m.id, result: {} })
+          }
+        })
+        post({
+          id: 1,
+          method: 'ui/initialize',
+          params: {
+            protocolVersion: '2026-01-26',
+            appInfo: { name: 'codex-peek', version: '0.2.0' },
+            appCapabilities: {},
+          },
+        })
+        setTimeout(() => {
+          if (!started) receive({ error: 'Open this panel in a desktop MCP Apps host.' })
+        }, 9000)
+      }
+    </script>
+  </body>
+</html>
